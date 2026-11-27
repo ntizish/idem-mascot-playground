@@ -42,7 +42,7 @@ test("every curated study survives export and import without losing settings", (
 test("recipe import rejects malformed and unbounded settings", () => {
   const base = recipeFor();
   for (const patch of [
-    { version: 5 },
+    { version: 7 },
     { name: [] },
     { seed: NaN },
     { palette: 99 },
@@ -55,6 +55,11 @@ test("recipe import rejects malformed and unbounded settings", () => {
     { stopHold: 0 },
     { material: "unknown" },
     { materialIntensity: 0 },
+    { glass: "true" },
+    { glassRefraction: -1 },
+    { glassDispersion: 101 },
+    { glassShine: NaN },
+    { glassBezel: 0 },
     { blend: "unknown" },
     { scale: 10000 },
     { background: "url(x)" },
@@ -144,7 +149,7 @@ test("saved opacity-flicker recipes upgrade to fast shape-changing thinking with
   delete old.shapeInterval;
   const migrated = migrateRecipe(old);
   assert.ok(validateRecipe(migrated));
-  assert.equal(migrated.version, 4);
+  assert.equal(migrated.version, 6);
   assert.equal(migrated.pulseDuration, 220);
   assert.equal(migrated.layerDelay, 12);
   assert.equal(migrated.returnDuration, 180);
@@ -179,4 +184,45 @@ test("the primitive moon, plus, and staircase migrate to fractured abstract form
   assert.equal(migrated.stopHold, 60);
   assert.ok(validateRecipe(migrated));
   assert.equal(MATERIALS.length, 7);
+});
+
+test("glass is opt-in and previous recipes keep their composition when the checkbox is introduced", () => {
+  const original = recipeFor();
+  assert.equal(original.glass, false);
+  const old = { ...original, version: 4 };
+  delete old.glass;
+  delete old.glassRefraction;
+  delete old.glassDispersion;
+  delete old.glassShine;
+  const upgraded = migrateRecipe(old);
+  assert.ok(validateRecipe(upgraded));
+  assert.equal(upgraded.glass, false);
+  assert.deepEqual(upgraded.layers, old.layers);
+  const glass = {
+    ...upgraded,
+    glass: true,
+    glassRefraction: 80,
+    glassDispersion: 90,
+    glassShine: 40,
+  };
+  assert.deepEqual(migrateRecipe(JSON.parse(JSON.stringify(glass))), glass);
+});
+
+test("the earlier shaded sphere upgrades to clear liquid glass with intense dispersion", () => {
+  const old = {
+    ...recipeFor(),
+    version: 5,
+    glass: true,
+    glassRefraction: 65,
+    glassDispersion: 55,
+    glassShine: 65,
+  };
+  delete old.glassBezel;
+  const upgraded = migrateRecipe(old);
+  assert.equal(upgraded.glass, true);
+  assert.equal(upgraded.glassDispersion, 90);
+  assert.equal(upgraded.glassShine, 20);
+  assert.equal(upgraded.glassBezel, 32);
+  assert.deepEqual(upgraded.layers, old.layers);
+  assert.ok(validateRecipe(upgraded));
 });

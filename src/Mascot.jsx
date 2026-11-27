@@ -14,6 +14,7 @@ import {
 } from "./thinking-motion.js";
 import { random, SHAPES } from "./mascot";
 import { MaterialDefs, MaterialInk, layerMaterial } from "./materials.jsx";
+import { GlassDefs, GlassSurface } from "./glass.jsx";
 
 export function Shape({ type, seed }) {
   const r = random(seed),
@@ -301,9 +302,11 @@ export default function Mascot({
       aria-label={`${recipe.name}, ${state} abstract agent mascot`}
       data-state={state}
       data-live-motion={live}
+      data-glass={recipe.glass}
     >
       <style>{motionCSS}</style>
       <defs>
+        {recipe.glass && <GlassDefs uid={uid} recipe={recipe} small={small} />}
         {recipe.layers
           .filter((l) => l.visible)
           .map((l, i) => (
@@ -339,92 +342,102 @@ export default function Mascot({
         </clipPath>
       </defs>
       <g clipPath={`url(#${uid}-clip)`} style={{ isolation: "isolate" }}>
-        <g transform={`translate(200 200) scale(${recipe.scale / 100})`}>
-          {recipe.layers
-            .filter((l) => l.visible)
-            .map((l, i) => (
-              <g
-                key={l.id}
-                transform={`translate(${(l.x * recipe.spread) / 65} ${(l.y * recipe.spread) / 65}) rotate(${l.rotation}) scale(${l.scale})`}
-                style={{
-                  mixBlendMode:
-                    l.blend && l.blend !== "inherit" ? l.blend : recipe.blend,
-                }}
-                opacity={l.opacity}
-              >
-                <g
-                  className="layer-pulse"
-                  data-layer-id={l.id}
-                  style={{
-                    "--layer-delay": `${thinkingTiming(recipe, i).delay}ms`,
-                    "--pulse-duration": `${thinkingTiming(recipe, i).pulseDuration}ms`,
-                    "--first-shape-delay": `${recipe.pulseDuration + Math.max(0, visibleCount - 1) * recipe.layerDelay + i * recipe.shapeInterval}ms`,
-                  }}
-                >
-                  <MaterialInk
-                    id={`${uid}-material-${i}`}
-                    material={layerMaterial(recipe, l, i)}
-                    intensity={recipe.materialIntensity}
-                    recipe={recipe}
-                    index={i}
-                    color={l.color}
-                    onClick={
-                      onSelect
-                        ? (e) => {
-                            e.stopPropagation();
-                            onSelect(l.id);
-                          }
-                        : undefined
-                    }
-                  >
-                    {live ? (
-                      <LiveShape
-                        ref={(node) => {
-                          if (node) glyphs.current.set(l.id, node);
-                          else glyphs.current.delete(l.id);
-                        }}
-                        type={l.shape}
-                        seed={recipe.seed + recipe.layers.indexOf(l) * 113}
-                      />
-                    ) : state === "thinking" ? (
-                      <ExportThinkingShapes
-                        type={l.shape}
-                        index={i}
-                        seed={recipe.seed + recipe.layers.indexOf(l) * 113}
-                        uid={uid}
-                        recipe={recipe}
-                        count={visibleCount}
-                      />
-                    ) : (
-                      <Shape
-                        type={l.shape}
-                        seed={recipe.seed + recipe.layers.indexOf(l) * 113}
-                      />
-                    )}
-                  </MaterialInk>
-                  {selected === l.id && (
-                    <rect
-                      x="-147"
-                      y="-147"
-                      width="294"
-                      height="294"
-                      fill="none"
-                      stroke="#5D78A1"
-                      strokeDasharray="4 6"
-                      strokeWidth="1.2"
-                      pointerEvents="none"
-                    />
-                  )}
-                </g>
-              </g>
-            ))}
-        </g>
         <g
-          fill={recipe.background === "dark" ? "#fff" : "#172c28"}
-          pointerEvents="none"
+          data-glass={recipe.glass ? "refracted-art" : undefined}
+          filter={recipe.glass ? `url(#${uid}-glass-lens)` : undefined}
         >
-          {dots}
+          <g>
+            <g transform={`translate(200 200) scale(${recipe.scale / 100})`}>
+              {recipe.layers
+                .filter((l) => l.visible)
+                .map((l, i) => (
+                  <g
+                    key={l.id}
+                    transform={`translate(${(l.x * recipe.spread) / 65} ${(l.y * recipe.spread) / 65}) rotate(${l.rotation}) scale(${l.scale})`}
+                    style={{
+                      mixBlendMode:
+                        l.blend && l.blend !== "inherit"
+                          ? l.blend
+                          : recipe.blend,
+                    }}
+                    opacity={l.opacity}
+                  >
+                    <g
+                      className="layer-pulse"
+                      data-layer-id={l.id}
+                      style={{
+                        "--layer-delay": `${thinkingTiming(recipe, i).delay}ms`,
+                        "--pulse-duration": `${thinkingTiming(recipe, i).pulseDuration}ms`,
+                        "--first-shape-delay": `${recipe.pulseDuration + Math.max(0, visibleCount - 1) * recipe.layerDelay + i * recipe.shapeInterval}ms`,
+                      }}
+                    >
+                      <MaterialInk
+                        id={`${uid}-material-${i}`}
+                        material={layerMaterial(recipe, l, i)}
+                        intensity={recipe.materialIntensity}
+                        recipe={recipe}
+                        index={i}
+                        color={l.color}
+                        onClick={
+                          onSelect
+                            ? (e) => {
+                                e.stopPropagation();
+                                onSelect(l.id);
+                              }
+                            : undefined
+                        }
+                      >
+                        {live ? (
+                          <LiveShape
+                            ref={(node) => {
+                              if (node) glyphs.current.set(l.id, node);
+                              else glyphs.current.delete(l.id);
+                            }}
+                            type={l.shape}
+                            seed={recipe.seed + recipe.layers.indexOf(l) * 113}
+                          />
+                        ) : state === "thinking" ? (
+                          <ExportThinkingShapes
+                            type={l.shape}
+                            index={i}
+                            seed={recipe.seed + recipe.layers.indexOf(l) * 113}
+                            uid={uid}
+                            recipe={recipe}
+                            count={visibleCount}
+                          />
+                        ) : (
+                          <Shape
+                            type={l.shape}
+                            seed={recipe.seed + recipe.layers.indexOf(l) * 113}
+                          />
+                        )}
+                      </MaterialInk>
+                      {selected === l.id && (
+                        <rect
+                          x="-147"
+                          y="-147"
+                          width="294"
+                          height="294"
+                          fill="none"
+                          stroke="#5D78A1"
+                          strokeDasharray="4 6"
+                          strokeWidth="1.2"
+                          pointerEvents="none"
+                        />
+                      )}
+                    </g>
+                  </g>
+                ))}
+            </g>
+            <g
+              fill={recipe.background === "dark" ? "#fff" : "#172c28"}
+              pointerEvents="none"
+            >
+              {dots}
+            </g>
+          </g>
         </g>
+        {recipe.glass && <GlassSurface uid={uid} recipe={recipe} />}
       </g>
     </svg>
   );

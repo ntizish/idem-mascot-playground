@@ -50,6 +50,13 @@ function upgradeLayers(layers) {
       )
     : [];
 }
+export const GLASS_DEFAULTS = {
+  glass: false,
+  glassRefraction: 70,
+  glassDispersion: 90,
+  glassShine: 20,
+  glassBezel: 32,
+};
 export const THINKING_DEFAULTS = {
   pulseDuration: 220,
   layerDelay: 12,
@@ -352,7 +359,7 @@ export function recipeFor(study = STUDIES[0]) {
       }
     });
   return {
-    version: 4,
+    version: 6,
     name: study.name,
     seed: study.seed,
     palette: study.palette,
@@ -362,6 +369,7 @@ export function recipeFor(study = STUDIES[0]) {
     grain: 32,
     material: "Mixed",
     materialIntensity: 70,
+    ...GLASS_DEFAULTS,
     scale: 100,
     ...THINKING_DEFAULTS,
     background: "paper",
@@ -372,7 +380,7 @@ export function validateRecipe(v) {
   const finite = (x, a, b) =>
     typeof x === "number" && Number.isFinite(x) && x >= a && x <= b;
   return (
-    v?.version === 4 &&
+    v?.version === 6 &&
     typeof v.name === "string" &&
     v.name.length <= 80 &&
     finite(v.seed, 0, 4294967295) &&
@@ -428,20 +436,41 @@ export function validateRecipe(v) {
     (v.material === "Mixed" || MATERIALS.includes(v.material)) &&
     finite(v.materialIntensity, 20, 100) &&
     ["paper", "white", "dark", "transparent"].includes(v.background) &&
-    v.clip === true
+    v.clip === true &&
+    typeof v.glass === "boolean" &&
+    finite(v.glassRefraction, 0, 100) &&
+    finite(v.glassDispersion, 0, 100) &&
+    finite(v.glassShine, 0, 100) &&
+    finite(v.glassBezel, 10, 48)
   );
 }
 
 /** Keep earlier saved studies editable while retiring the muted palettes and motion modes. */
 export function migrateRecipe(value) {
-  if (value?.version === 4) return validateRecipe(value) ? value : null;
+  if (value?.version === 6) return validateRecipe(value) ? value : null;
+  if (value?.version === 5) {
+    const recipe = {
+      ...value,
+      version: 6,
+      glassRefraction: 70,
+      glassDispersion: 90,
+      glassShine: 20,
+      glassBezel: 32,
+    };
+    return validateRecipe(recipe) ? recipe : null;
+  }
+  if (value?.version === 4) {
+    const recipe = { ...value, version: 6, ...GLASS_DEFAULTS };
+    return validateRecipe(recipe) ? recipe : null;
+  }
   if (value?.version === 3) {
     const recipe = {
       ...value,
-      version: 4,
+      version: 6,
       stopHold: 60,
       material: "Mixed",
       materialIntensity: 70,
+      ...GLASS_DEFAULTS,
       layers: upgradeLayers(value.layers),
     };
     return validateRecipe(recipe) ? recipe : null;
@@ -452,7 +481,7 @@ export function migrateRecipe(value) {
       Math.min(max, Math.max(min, Math.round(v * ratio)));
     const recipe = {
       ...rest,
-      version: 4,
+      version: 6,
       pulseDuration: faster(value.pulseDuration, 220 / 600, 100, 500),
       layerDelay: faster(value.layerDelay, 12 / 70, 0, 60),
       returnDuration: faster(value.returnDuration, 180 / 520, 100, 500),
@@ -460,6 +489,7 @@ export function migrateRecipe(value) {
       stopHold: 60,
       material: "Mixed",
       materialIntensity: 70,
+      ...GLASS_DEFAULTS,
       layers: upgradeLayers(value.layers),
     };
     return validateRecipe(recipe) ? recipe : null;
@@ -478,12 +508,13 @@ export function migrateRecipe(value) {
   const { motion, speed, energy, ...rest } = value;
   const recipe = {
     ...rest,
-    version: 4,
+    version: 6,
     palette,
     clip: true,
     ...THINKING_DEFAULTS,
     material: "Mixed",
     materialIntensity: 70,
+    ...GLASS_DEFAULTS,
     layers: upgradeLayers(value.layers).map(
       (layer, i) =>
         layer && {

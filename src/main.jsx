@@ -571,7 +571,7 @@ function App() {
             </div>
             <div className="art-stage">
               <div
-                className={`mascot-disc bg-${recipe.background}`}
+                className={`mascot-disc bg-${recipe.background} ${recipe.glass ? "is-glass" : ""}`}
                 style={{ backgroundColor: BACKGROUNDS[recipe.background] }}
               >
                 {stage}
@@ -660,6 +660,55 @@ function App() {
             <div className="inspector-body">
               {tab === "Compose" && (
                 <>
+                  <section className="control-section glass-settings">
+                    <label className="glass-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={recipe.glass}
+                        onChange={(e) => update({ glass: e.target.checked })}
+                      />
+                      <span>
+                        Liquid glass
+                        <small>
+                          Clear center. Bent edges. Intense dispersion.
+                        </small>
+                      </span>
+                    </label>
+                    {recipe.glass && (
+                      <div className="glass-optics">
+                        <Range
+                          label="Refraction"
+                          value={recipe.glassRefraction}
+                          unit="%"
+                          onChange={(glassRefraction) =>
+                            update({ glassRefraction })
+                          }
+                        />
+                        <Range
+                          label="Dispersion"
+                          value={recipe.glassDispersion}
+                          unit="%"
+                          onChange={(glassDispersion) =>
+                            update({ glassDispersion })
+                          }
+                        />
+                        <Range
+                          label="Bezel width"
+                          value={recipe.glassBezel}
+                          min={10}
+                          max={48}
+                          unit="%"
+                          onChange={(glassBezel) => update({ glassBezel })}
+                        />
+                        <Range
+                          label="Edge light"
+                          value={recipe.glassShine}
+                          unit="%"
+                          onChange={(glassShine) => update({ glassShine })}
+                        />
+                      </div>
+                    )}
+                  </section>
                   <section className="control-section">
                     <div className="section-label">
                       <h3>Color story</h3>
@@ -1294,7 +1343,7 @@ function App() {
             ) : modal === "canvas" ? (
               <div className="expanded-stage">
                 <div
-                  className={`mascot-disc bg-${recipe.background}`}
+                  className={`mascot-disc bg-${recipe.background} ${recipe.glass ? "is-glass" : ""}`}
                   style={{ backgroundColor: BACKGROUNDS[recipe.background] }}
                 >
                   <Mascot recipe={recipe} state={agentState} />

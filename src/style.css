@@ -2439,3 +2439,42 @@ h3 {
     width: 70px;
   }
 }
+
+.glass-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.glass-checkbox input {
+  width: 15px;
+  height: 15px;
+  margin: 2px 0 0;
+  accent-color: #657a51;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.glass-checkbox > span {
+  font-size: 14px;
+  color: #4c6041;
+  line-height: 1.4;
+}
+.glass-checkbox small {
+  display: block;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #7b8970;
+  margin-top: 5px;
+}
+.glass-optics {
+  margin-top: 20px;
+}
+.mascot-disc.is-glass {
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.mascot-disc.is-glass > .mascot-svg {
+  border-radius: 50%;
+}
